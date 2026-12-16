@@ -1,7 +1,7 @@
 use grb::prelude::*;
 use crate::common::instance::Instance;
 
-use crate::solvers::exact::gurobi::ilp::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::ilp::DecisionVariables;
 
 pub fn set_objective(
     model: &mut Model,
@@ -22,7 +22,7 @@ pub fn set_objective(
 mod tests {
     use super::*;
     use crate::common::instance::{Cluster, Node, Subgroup, Vehicle};
-    use crate::solvers::exact::gurobi::variable;
+    use crate::solvers::tcops::exact::gurobi::variable;
 
     #[test]
     fn test_set_objective() -> grb::Result<()> {

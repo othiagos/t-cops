@@ -6,7 +6,7 @@ use tcops::{
     cli::{Cli, SolverMode},
     common::solution::{Solution, SolutionStatus},
     parser::load_instance,
-    solvers::heuristic::solve,
+    solvers::tcops::heuristic::solve,
 };
 
 fn assert_valid_solution(solution: &Solution) {

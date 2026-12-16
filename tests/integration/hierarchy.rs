@@ -4,7 +4,7 @@ use tcops::{
     cli::{Cli, LibraryType, SolverMode},
     common::solution::SolutionStatus,
     parser::load_instance,
-    solvers::exact::{self, gurobi::solve},
+    solvers::tcops::exact::{self, gurobi::solve},
 };
 use tempfile::NamedTempFile;
 

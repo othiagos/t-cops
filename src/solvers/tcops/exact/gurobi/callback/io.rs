@@ -2,7 +2,7 @@
 
 use super::cache::CallbackCache;
 use crate::common::constants::{FRAC_TOLERANCE, INT_TOLERANCE};
-use crate::solvers::exact::gurobi::ilp::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::ilp::DecisionVariables;
 use grb::callback::{MIPNodeCtx, MIPSolCtx};
 use grb::prelude::*;
 

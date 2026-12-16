@@ -3,7 +3,7 @@ use crate::exporter::io;
 use crate::parser;
 use crate::plotter::plot;
 use crate::printer;
-use crate::solvers::{exact, heuristic};
+use crate::solvers::tcops::{exact, heuristic};
 
 pub fn run(args: Cli) -> Result<(), String> {
     println!("Mode: {:?}, Input: {:?}", args.mode, args.input);

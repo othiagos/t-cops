@@ -3,7 +3,7 @@ use rand::seq::SliceRandom;
 
 use crate::{
     common::{instance::Instance, solution::Solution},
-    solvers::heuristic::vns::{
+    solvers::tcops::heuristic::vns::{
         neighborhoods::{drop_subgroup, evaluate_subgroup_insertion},
         state::SearchState,
     },

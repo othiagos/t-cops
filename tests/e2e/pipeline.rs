@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use tcops::{
     cli::{Cli, LibraryType, SolverMode},
-    solvers::{exact, heuristic},
+    solvers::tcops::{exact, heuristic},
 };
 
 fn create_e2e_cli(

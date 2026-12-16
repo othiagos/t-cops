@@ -8,8 +8,8 @@ use tcops::{
     parser::load_instance,
     solvers::{
         clutop::{self, exact::ilp::Ilp as CluTopIlp, CluTopOptions},
-        exact::{self, gurobi::ilp::Ilp as TcopsIlp},
         stop::{self, exact::ilp::Ilp as StopIlp, StopOptions},
+        tcops::exact::{self, gurobi::ilp::Ilp as TcopsIlp},
     },
 };
 

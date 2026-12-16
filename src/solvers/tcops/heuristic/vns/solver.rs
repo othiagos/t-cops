@@ -5,7 +5,7 @@ use rand::thread_rng;
 
 use crate::{
     common::{constants::EPSILON, error::SolverError, instance::Instance, solution::Solution},
-    solvers::heuristic::vns::{
+    solvers::tcops::heuristic::vns::{
         greedy::build_greedy_solution, local_search::local_search_insertions,
         shaking::apply_shaking,
     },

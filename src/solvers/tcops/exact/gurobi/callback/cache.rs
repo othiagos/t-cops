@@ -1,5 +1,5 @@
 use crate::common::instance::Instance;
-use crate::solvers::exact::gurobi::ilp::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::ilp::DecisionVariables;
 
 pub struct CallbackCache {
     pub x_vars: Vec<Vec<grb::Var>>,
@@ -49,7 +49,7 @@ mod tests {
     use super::*;
     use grb::prelude::*;
     use crate::common::instance::{Node, Subgroup, Cluster, Vehicle};
-    use crate::solvers::exact::gurobi::variable;
+    use crate::solvers::tcops::exact::gurobi::variable;
 
     #[test]
     fn test_callback_cache_new() -> grb::Result<()> {

@@ -4,7 +4,7 @@ use grb::prelude::*;
 use std::collections::HashSet;
 
 use crate::common::instance::Instance;
-use crate::solvers::exact::gurobi::ilp::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::ilp::DecisionVariables;
 
 pub fn intermediate_flow_conservation(
     model: &mut Model,
@@ -332,7 +332,7 @@ pub fn symmetry_breaking(
 mod tests {
     use super::*;
     use crate::common::instance::{Cluster, Node, Subgroup, Vehicle};
-    use crate::solvers::exact::gurobi::variable;
+    use crate::solvers::tcops::exact::gurobi::variable;
     use std::collections::HashSet;
 
     fn create_test_instance() -> Instance {

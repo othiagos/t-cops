@@ -48,8 +48,9 @@ Key components provided in this repository:
 │   ├── common/             # Instance, solution, and geometric data structures
 │   ├── parser/             # Instance parser and validator
 │   ├── solvers/            # Exact and Heuristic solvers
-│   │   ├── exact/          # ILP formulations (Gurobi)
-│   │   ├── heuristic/      # Variable Neighborhood Search (VNS) heuristic
+│   │   ├── tcops/          # TCOPS solvers (exact & heuristic)
+│   │   │   ├── exact/      # ILP formulations (Gurobi)
+│   │   │   └── heuristic/  # Variable Neighborhood Search (VNS) heuristic
 │   │   ├── clutop/         # CluTOP baseline solvers (exact & heuristic)
 │   │   └── stop/           # STOP baseline solvers (exact & heuristic)
 │   ├── plotter/            # Visualization

@@ -4,7 +4,7 @@ use tcops::{
     cli::{Cli, LibraryType, SolverMode},
     common::solution::SolutionStatus,
     parser::load_instance,
-    solvers::{exact, heuristic},
+    solvers::tcops::{exact, heuristic},
 };
 use tempfile::NamedTempFile;
 

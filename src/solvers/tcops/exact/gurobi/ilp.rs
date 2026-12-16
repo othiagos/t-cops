@@ -8,7 +8,7 @@ use crate::{
         instance::Instance,
         solution::{Solution, SolverMetrics},
     },
-    solvers::exact::gurobi::{
+    solvers::tcops::exact::gurobi::{
         callback::subtour::SubtourCallback,
         constraint,
         objective, 

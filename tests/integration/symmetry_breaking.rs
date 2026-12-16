@@ -4,7 +4,7 @@ use tcops::{
     cli::{Cli, LibraryType, SolverMode},
     common::instance::{Cluster, Instance, Metric, Node, Point3, Subgroup, Vehicle},
     parser::load_instance,
-    solvers::exact::gurobi::{constraint::symmetry_breaking, ilp::Ilp},
+    solvers::tcops::exact::gurobi::{constraint::symmetry_breaking, ilp::Ilp},
 };
 
 fn create_test_cli(input_path: &str) -> Cli {
@@ -88,25 +88,25 @@ fn test_tcops_symmetry_breaking_preserves_optimality() -> grb::Result<()> {
         model.set_param(param::TimeLimit, tl as f64)?;
     }
 
-    let x = tcops::solvers::exact::gurobi::variable::initialize_x(&mut model, &instance)?;
-    let y = tcops::solvers::exact::gurobi::variable::initialize_y(&mut model, &instance)?;
-    let z = tcops::solvers::exact::gurobi::variable::initialize_z(&mut model, &instance)?;
-    let w = tcops::solvers::exact::gurobi::variable::initialize_w(&mut model, &instance)?;
-    let vars = tcops::solvers::exact::gurobi::ilp::DecisionVariables { x, y, z, w };
+    let x = tcops::solvers::tcops::exact::gurobi::variable::initialize_x(&mut model, &instance)?;
+    let y = tcops::solvers::tcops::exact::gurobi::variable::initialize_y(&mut model, &instance)?;
+    let z = tcops::solvers::tcops::exact::gurobi::variable::initialize_z(&mut model, &instance)?;
+    let w = tcops::solvers::tcops::exact::gurobi::variable::initialize_w(&mut model, &instance)?;
+    let vars = tcops::solvers::tcops::exact::gurobi::ilp::DecisionVariables { x, y, z, w };
 
-    tcops::solvers::exact::gurobi::constraint::intermediate_flow_conservation(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::unique_visit(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::depot_flow(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::depot_blocks(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::logical_physical_z_leq_y(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::logical_physical_y_leq_z(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::cluster(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::budget(&mut model, &vars, &instance)?;
-    tcops::solvers::exact::gurobi::constraint::logical_visit(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::intermediate_flow_conservation(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::unique_visit(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::depot_flow(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::depot_blocks(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::logical_physical_z_leq_y(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::logical_physical_y_leq_z(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::cluster(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::budget(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::constraint::logical_visit(&mut model, &vars, &instance)?;
     // Notice: symmetry_breaking is intentionally omitted here to test parity!
-    tcops::solvers::exact::gurobi::objective::set_objective(&mut model, &vars, &instance)?;
+    tcops::solvers::tcops::exact::gurobi::objective::set_objective(&mut model, &vars, &instance)?;
 
-    let mut callback = tcops::solvers::exact::gurobi::callback::subtour::SubtourCallback::new(
+    let mut callback = tcops::solvers::tcops::exact::gurobi::callback::subtour::SubtourCallback::new(
         &vars,
         &instance,
         cli.enable_fractional_cuts,
@@ -191,11 +191,11 @@ fn test_tcops_symmetry_breaking_disabled_on_heterogeneous_fleet() -> grb::Result
 
     let env = Env::new("gurobi.log")?;
     let mut model = Model::with_env("test_diff_budget", &env)?;
-    let x = tcops::solvers::exact::gurobi::variable::initialize_x(&mut model, &instance_diff_budget)?;
-    let y = tcops::solvers::exact::gurobi::variable::initialize_y(&mut model, &instance_diff_budget)?;
-    let z = tcops::solvers::exact::gurobi::variable::initialize_z(&mut model, &instance_diff_budget)?;
-    let w = tcops::solvers::exact::gurobi::variable::initialize_w(&mut model, &instance_diff_budget)?;
-    let vars = tcops::solvers::exact::gurobi::ilp::DecisionVariables { x, y, z, w };
+    let x = tcops::solvers::tcops::exact::gurobi::variable::initialize_x(&mut model, &instance_diff_budget)?;
+    let y = tcops::solvers::tcops::exact::gurobi::variable::initialize_y(&mut model, &instance_diff_budget)?;
+    let z = tcops::solvers::tcops::exact::gurobi::variable::initialize_z(&mut model, &instance_diff_budget)?;
+    let w = tcops::solvers::tcops::exact::gurobi::variable::initialize_w(&mut model, &instance_diff_budget)?;
+    let vars = tcops::solvers::tcops::exact::gurobi::ilp::DecisionVariables { x, y, z, w };
 
     symmetry_breaking(&mut model, &vars, &instance_diff_budget)?;
     model.update()?;
@@ -212,11 +212,11 @@ fn test_tcops_symmetry_breaking_disabled_on_heterogeneous_fleet() -> grb::Result
     ]);
 
     let mut model2 = Model::with_env("test_diff_start", &env)?;
-    let x2 = tcops::solvers::exact::gurobi::variable::initialize_x(&mut model2, &instance_diff_start)?;
-    let y2 = tcops::solvers::exact::gurobi::variable::initialize_y(&mut model2, &instance_diff_start)?;
-    let z2 = tcops::solvers::exact::gurobi::variable::initialize_z(&mut model2, &instance_diff_start)?;
-    let w2 = tcops::solvers::exact::gurobi::variable::initialize_w(&mut model2, &instance_diff_start)?;
-    let vars2 = tcops::solvers::exact::gurobi::ilp::DecisionVariables { x: x2, y: y2, z: z2, w: w2 };
+    let x2 = tcops::solvers::tcops::exact::gurobi::variable::initialize_x(&mut model2, &instance_diff_start)?;
+    let y2 = tcops::solvers::tcops::exact::gurobi::variable::initialize_y(&mut model2, &instance_diff_start)?;
+    let z2 = tcops::solvers::tcops::exact::gurobi::variable::initialize_z(&mut model2, &instance_diff_start)?;
+    let w2 = tcops::solvers::tcops::exact::gurobi::variable::initialize_w(&mut model2, &instance_diff_start)?;
+    let vars2 = tcops::solvers::tcops::exact::gurobi::ilp::DecisionVariables { x: x2, y: y2, z: z2, w: w2 };
 
     symmetry_breaking(&mut model2, &vars2, &instance_diff_start)?;
     model2.update()?;
@@ -233,11 +233,11 @@ fn test_tcops_symmetry_breaking_disabled_on_heterogeneous_fleet() -> grb::Result
     ]);
 
     let mut model3 = Model::with_env("test_diff_end", &env)?;
-    let x3 = tcops::solvers::exact::gurobi::variable::initialize_x(&mut model3, &instance_diff_end)?;
-    let y3 = tcops::solvers::exact::gurobi::variable::initialize_y(&mut model3, &instance_diff_end)?;
-    let z3 = tcops::solvers::exact::gurobi::variable::initialize_z(&mut model3, &instance_diff_end)?;
-    let w3 = tcops::solvers::exact::gurobi::variable::initialize_w(&mut model3, &instance_diff_end)?;
-    let vars3 = tcops::solvers::exact::gurobi::ilp::DecisionVariables { x: x3, y: y3, z: z3, w: w3 };
+    let x3 = tcops::solvers::tcops::exact::gurobi::variable::initialize_x(&mut model3, &instance_diff_end)?;
+    let y3 = tcops::solvers::tcops::exact::gurobi::variable::initialize_y(&mut model3, &instance_diff_end)?;
+    let z3 = tcops::solvers::tcops::exact::gurobi::variable::initialize_z(&mut model3, &instance_diff_end)?;
+    let w3 = tcops::solvers::tcops::exact::gurobi::variable::initialize_w(&mut model3, &instance_diff_end)?;
+    let vars3 = tcops::solvers::tcops::exact::gurobi::ilp::DecisionVariables { x: x3, y: y3, z: z3, w: w3 };
 
     symmetry_breaking(&mut model3, &vars3, &instance_diff_end)?;
     model3.update()?;

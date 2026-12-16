@@ -1,5 +1,5 @@
 use crate::common::{instance::Instance, solution::Solution};
-use crate::solvers::heuristic::vns::{
+use crate::solvers::tcops::heuristic::vns::{
     neighborhoods::evaluate_subgroup_insertion, state::SearchState,
 };
 

@@ -1,6 +1,6 @@
 use crate::{
     common::{constants::EPSILON, instance::Instance, solution::Solution},
-    solvers::heuristic::vns::state::SearchState,
+    solvers::tcops::heuristic::vns::state::SearchState,
 };
 
 struct InsertionSpot {

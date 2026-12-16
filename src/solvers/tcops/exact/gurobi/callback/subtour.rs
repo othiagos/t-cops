@@ -1,8 +1,8 @@
 use grb::callback::{Callback, MIPNodeCtx, MIPSolCtx, Where};
 
 use crate::common::instance::Instance;
-use crate::solvers::exact::gurobi::callback::utils::CutTuple;
-use crate::solvers::exact::gurobi::ilp::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::callback::utils::CutTuple;
+use crate::solvers::tcops::exact::gurobi::ilp::DecisionVariables;
 
 use super::cache::CallbackCache;
 use super::{io, separation, utils};

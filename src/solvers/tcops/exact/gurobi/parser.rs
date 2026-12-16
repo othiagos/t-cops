@@ -7,7 +7,7 @@ use crate::common::{
     solution::{Route, Solution, SolverMetrics},
 };
 
-use crate::solvers::exact::gurobi::variable::DecisionVariables;
+use crate::solvers::tcops::exact::gurobi::variable::DecisionVariables;
 
 pub fn parse_solution<'a>(
     model: &Model,
@@ -129,7 +129,7 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
     use crate::common::instance::{Cluster, Metric, Node, Point3, Subgroup, Vehicle};
-    use crate::solvers::exact::gurobi::variable;
+    use crate::solvers::tcops::exact::gurobi::variable;
 
     fn create_test_instance() -> Instance {
         Instance {
