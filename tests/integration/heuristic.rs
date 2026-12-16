@@ -1,12 +1,182 @@
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::PathBuf;
 use tempfile::NamedTempFile;
 use tcops::{
     cli::{Cli, SolverMode},
-    common::solution::SolutionStatus,
+    common::solution::{Solution, SolutionStatus},
     parser::load_instance,
     solvers::heuristic::solve,
 };
+
+fn assert_valid_solution(solution: &Solution) {
+    let instance = solution.instance;
+    let depots: HashSet<usize> = instance
+        .vehicles
+        .iter()
+        .flat_map(|v| [v.start_node_id, v.end_node_id])
+        .collect();
+
+    let mut client_counts: HashMap<usize, usize> = HashMap::new();
+    let mut recomputed_total_cost = 0.0;
+
+    for route in &solution.routes {
+        let v = &instance.vehicles[route.vehicle_id];
+        if route.path.len() == 1 {
+            assert_eq!(route.path[0], v.start_node_id);
+            assert!(route.cost.abs() <= 1e-6, "Idle vehicle {} has non-zero cost {}", route.vehicle_id, route.cost);
+            continue;
+        }
+
+        assert!(route.path.len() >= 2, "Route must contain origin and destination");
+        assert_eq!(route.path.first(), Some(&v.start_node_id));
+        assert_eq!(route.path.last(), Some(&v.end_node_id));
+
+        let mut recomputed_cost = 0.0;
+        for i in 0..(route.path.len() - 1) {
+            recomputed_cost += instance.get_distance(route.path[i], route.path[i + 1]);
+        }
+        assert!(
+            (route.cost - recomputed_cost).abs() <= 1e-6,
+            "Vehicle {} cost mismatch: stored {}, recomputed {}",
+            route.vehicle_id,
+            route.cost,
+            recomputed_cost
+        );
+        assert!(
+            recomputed_cost <= v.budget + 1e-6,
+            "Vehicle {} exceeded budget: {} > {}",
+            route.vehicle_id,
+            recomputed_cost,
+            v.budget
+        );
+        recomputed_total_cost += recomputed_cost;
+
+        for &node_id in &route.path[1..route.path.len() - 1] {
+            assert!(!depots.contains(&node_id), "Depot node {} appeared as intermediate stop", node_id);
+            *client_counts.entry(node_id).or_insert(0) += 1;
+        }
+    }
+
+    assert!(
+        (solution.total_cost - recomputed_total_cost).abs() <= 1e-6,
+        "Total cost mismatch: stored {}, recomputed {}",
+        solution.total_cost,
+        recomputed_total_cost
+    );
+
+    for (&node_id, &count) in &client_counts {
+        assert_eq!(
+            count, 1,
+            "Client node {} visited {} times across routes: {:?}",
+            node_id,
+            count,
+            solution.routes.iter().map(|r| &r.path).collect::<Vec<_>>()
+        );
+    }
+
+    let visited_clients: HashSet<usize> = client_counts.keys().copied().collect();
+
+    fn exists_valid_selection(
+        instance: &tcops::common::instance::Instance,
+        depots: &HashSet<usize>,
+        visited_clients: &HashSet<usize>,
+        sg_idx: usize,
+        used_clusters: &mut HashSet<usize>,
+        covered_clients: &mut HashMap<usize, usize>,
+        current_score: f64,
+        target_score: f64,
+    ) -> bool {
+        if sg_idx == instance.subgroups.len() {
+            return (current_score - target_score).abs() <= 1e-6
+                && visited_clients
+                    .iter()
+                    .all(|n| covered_clients.get(n).copied().unwrap_or(0) > 0);
+        }
+
+        if exists_valid_selection(
+            instance,
+            depots,
+            visited_clients,
+            sg_idx + 1,
+            used_clusters,
+            covered_clients,
+            current_score,
+            target_score,
+        ) {
+            return true;
+        }
+
+        let sg = &instance.subgroups[sg_idx];
+        let can_select_clusters = sg
+            .parent_cluster_ids
+            .iter()
+            .all(|c_id| !used_clusters.contains(c_id));
+        let all_nodes_available = sg
+            .node_ids
+            .iter()
+            .all(|n| depots.contains(n) || visited_clients.contains(n));
+
+        if can_select_clusters && all_nodes_available {
+            for &c_id in &sg.parent_cluster_ids {
+                used_clusters.insert(c_id);
+            }
+            for &n in &sg.node_ids {
+                if !depots.contains(&n) {
+                    *covered_clients.entry(n).or_insert(0) += 1;
+                }
+            }
+
+            let ok = exists_valid_selection(
+                instance,
+                depots,
+                visited_clients,
+                sg_idx + 1,
+                used_clusters,
+                covered_clients,
+                current_score + sg.profit,
+                target_score,
+            );
+
+            for &n in &sg.node_ids {
+                if !depots.contains(&n) {
+                    let entry = covered_clients.get_mut(&n).unwrap();
+                    *entry -= 1;
+                    if *entry == 0 {
+                        covered_clients.remove(&n);
+                    }
+                }
+            }
+            for &c_id in &sg.parent_cluster_ids {
+                used_clusters.remove(&c_id);
+            }
+
+            if ok {
+                return true;
+            }
+        }
+
+        false
+    }
+
+    let mut used_clusters = HashSet::new();
+    let mut covered_clients = HashMap::new();
+    assert!(
+        exists_valid_selection(
+            instance,
+            &depots,
+            &visited_clients,
+            0,
+            &mut used_clusters,
+            &mut covered_clients,
+            0.0,
+            solution.total_score,
+        ),
+        "No valid explicit subgroup selection matches total_score={} for routes {:?}",
+        solution.total_score,
+        solution.routes.iter().map(|r| &r.path).collect::<Vec<_>>()
+    );
+}
 
 fn create_heuristic_cli(input_path: &str, max_iterations: usize, max_shaking: usize) -> Cli {
     Cli {
@@ -112,6 +282,7 @@ VEHICLES_SECTION: id tmax start_node_id end_node_id
     assert!(solution.total_score > 0.0);
     assert!(solution.total_cost <= 50.0);
     assert!(solution.routes[0].path.contains(&1));
+    assert_valid_solution(&solution);
 }
 
 /// Subgroup in multiple clusters (Subgroup 1 in Clusters 0 and 1)
@@ -188,6 +359,7 @@ VEHICLES_SECTION: id tmax start_node_id end_node_id
     assert_eq!(solution.status, SolutionStatus::Feasible);
     assert!(solution.total_score > 0.0);
     assert!(solution.total_cost <= 50.0);
+    assert_valid_solution(&solution);
 }
 
 /// Tight budget constraint - cannot visit all nodes
@@ -459,6 +631,49 @@ VEHICLES_SECTION: id tmax start_node_id end_node_id
     assert_eq!(route1.path, vec![3], "Unused Vehicle 1 path should be [3]");
 
     assert_eq!(solution.total_score, 10.0);
+}
+
+/// Shared node with zero extra insertion cost (A={1,2} in Cluster 0, B={1} in Cluster 1)
+#[test]
+fn test_heuristic_shared_node_zero_extra_cost() {
+    let content = "NAME: test_heur_shared_zero_cost
+TYPE: TCOPS
+COMMENT: Shared node with zero extra cost test
+DIMENSION: 3
+SUBGROUPS: 3
+CLUSTERS: 3
+VEHICLES: 1
+EDGE_WEIGHT_TYPE: EUC_2D
+NODE_COORD_SECTION: id x y
+0 0.0 0.0
+1 0.0 3.0
+2 4.0 0.0
+SUBGROUP_SECTION: subgroup_id profit id-vertex-list
+0 30.0 1 2
+1 15.0 1
+2 0.0 0
+CLUSTER_SECTION: cluster_id id-subgroup-list
+0 0
+1 1
+2 2
+VEHICLES_SECTION: id tmax start_node_id end_node_id
+0 12.0 0 0
+";
+    let (instance, temp_file) = load_test_instance(content);
+    let cli = create_heuristic_cli(temp_file.path().to_str().unwrap(), 20, 5);
+
+    let solution = solve(&instance, &cli).expect("Heuristic solve should succeed");
+
+    assert_eq!(solution.status, SolutionStatus::Feasible);
+    assert_valid_solution(&solution);
+    assert_eq!(solution.total_score, 45.0);
+    let node1_visits: usize = solution
+        .routes
+        .iter()
+        .flat_map(|r| r.path.iter())
+        .filter(|&&n| n == 1)
+        .count();
+    assert_eq!(node1_visits, 1);
 }
 
 

@@ -116,7 +116,7 @@ mod tests {
                 explored_nodes: None,
             },
             SearchState {
-                visited_nodes: [0, 1, 2].into_iter().collect(),
+                node_ref_count: [(1, 1), (2, 1)].into_iter().collect(),
                 cluster_locks: [(0, 0), (1, 1)].into_iter().collect(),
                 subgroup_nodes_count: [(0, 1), (1, 1)].into_iter().collect(),
             },
@@ -202,7 +202,7 @@ mod tests {
                 explored_nodes: None,
             },
             SearchState {
-                visited_nodes: [0, 1, 2].into_iter().collect(),
+                node_ref_count: [(1, 1), (2, 1)].into_iter().collect(),
                 cluster_locks: [(0, 0), (1, 1)].into_iter().collect(),
                 subgroup_nodes_count: [(0, 1), (1, 1)].into_iter().collect(),
             },

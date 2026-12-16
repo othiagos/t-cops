@@ -85,7 +85,6 @@ mod tests {
             cost: 0.0,
         };
         let mut state = SearchState::default();
-        state.visited_nodes.insert(0);
 
         let mut solution = Solution {
             instance: &instance,
@@ -106,7 +105,7 @@ mod tests {
         assert_eq!(solution.total_score, 30.0);
         assert!(solution.routes[0].path.contains(&1));
         assert!(solution.routes[0].path.contains(&2));
-        assert!(state.visited_nodes.contains(&1));
-        assert!(state.visited_nodes.contains(&2));
+        assert_eq!(state.node_ref_count.get(&1), Some(&1));
+        assert_eq!(state.node_ref_count.get(&2), Some(&1));
     }
 }

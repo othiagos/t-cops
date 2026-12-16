@@ -29,9 +29,6 @@ fn initialize_empty_solution(instance: &'_ Instance) -> (Solution<'_>, SearchSta
         let start = vehicle.start_node_id;
         let end = vehicle.end_node_id;
 
-        state.visited_nodes.insert(start);
-        state.visited_nodes.insert(end);
-
         for &depot in &[start, end] {
             for &sg_id in &instance.nodes[depot].parent_subgroup_ids {
                 for &c_id in &instance.subgroups[sg_id].parent_cluster_ids {
@@ -96,7 +93,7 @@ fn find_best_subgroup_insertion<'a>(
         {
             let delta_cost = trial_sol.total_cost - solution.total_cost;
             let profit = instance.subgroups[subgroup_id].profit;
-            let ratio = profit / (delta_cost + EPSILON);
+            let ratio = profit / (delta_cost.max(0.0) + EPSILON);
 
             if ratio > best_ratio {
                 best_ratio = ratio;
@@ -160,7 +157,7 @@ mod tests {
         assert_eq!(solution.routes.len(), 1);
         assert_eq!(solution.routes[0].path, vec![0, 0]);
         assert_eq!(solution.total_cost, 0.0);
-        assert!(state.visited_nodes.contains(&0));
+        assert!(state.node_ref_count.is_empty());
         assert_eq!(state.cluster_locks.get(&0), Some(&0));
         assert_eq!(state.subgroup_nodes_count.get(&0), Some(&1));
     }
@@ -173,7 +170,7 @@ mod tests {
         // Subgroup 1 has highest profit/cost ratio (50 / 6 = 8.33), so it should be inserted first
         assert!(solution.total_score >= 50.0);
         assert!(solution.total_cost <= 30.0);
-        assert!(state.visited_nodes.contains(&1));
+        assert_eq!(state.node_ref_count.get(&1), Some(&1));
     }
 
     #[test]
@@ -205,8 +202,7 @@ mod tests {
         let (init_sol, init_state) = initialize_empty_solution(&instance);
         assert_eq!(init_sol.routes[0].path, vec![0, 3]);
         assert_eq!(init_sol.total_cost, 5.0);
-        assert!(init_state.visited_nodes.contains(&0));
-        assert!(init_state.visited_nodes.contains(&3));
+        assert!(init_state.node_ref_count.is_empty());
 
         let (solution, _state) = build_greedy_solution(&instance).unwrap();
         assert_eq!(solution.routes[0].path.first(), Some(&0));
