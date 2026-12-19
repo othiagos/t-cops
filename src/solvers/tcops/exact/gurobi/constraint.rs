@@ -80,10 +80,6 @@ pub fn depot_flow(
         let start_node = instance.vehicles[k].start_node_id;
         let end_node = instance.vehicles[k].end_node_id;
 
-        if start_node != end_node {
-            continue;
-        }
-
         let sum_out_start: grb::Expr = (0..num_nodes)
             .filter(|&j| start_node != j)
             .map(|j| 1.0 * variable.x[k][start_node][j])
@@ -393,6 +389,27 @@ mod tests {
         let env = Env::new("gurobi.log")?;
         let mut model = Model::with_env("depot_flow_test", &env)?;
         let instance = create_test_instance();
+
+        let x = variable::initialize_x(&mut model, &instance)?;
+        let y = variable::initialize_y(&mut model, &instance)?;
+        let z = variable::initialize_z(&mut model, &instance)?;
+        let w = variable::initialize_w(&mut model, &instance)?;
+        let vars = DecisionVariables { x, y, z, w };
+
+        depot_flow(&mut model, &vars, &instance)?;
+        model.update()?;
+        assert_eq!(model.get_attr(attr::NumConstrs)?, 3);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_depot_flow_open_route_building() -> grb::Result<()> {
+        let env = Env::new("gurobi.log")?;
+        let mut model = Model::with_env("depot_flow_open_test", &env)?;
+        let mut instance = create_test_instance();
+        instance.vehicles[0].start_node_id = 0;
+        instance.vehicles[0].end_node_id = 1;
 
         let x = variable::initialize_x(&mut model, &instance)?;
         let y = variable::initialize_y(&mut model, &instance)?;

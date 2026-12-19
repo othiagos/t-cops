@@ -546,6 +546,62 @@ VEHICLES_SECTION: id tmax start_node_id end_node_id
     assert_eq!(solution.total_score, 10.0);
 }
 
+#[test]
+fn test_open_route_single_dispatch_counterexample() {
+    let mut temp_file = NamedTempFile::new().expect("Failed to create temp file");
+    let content = "\
+NAME: open_route_single_dispatch
+TYPE: TCOPS
+COMMENT: Regression instance, Euclidean distances.
+DIMENSION: 6
+SUBGROUPS: 6
+CLUSTERS: 6
+VEHICLES: 1
+EDGE_WEIGHT_TYPE: EUC_2D
+NODE_COORD_SECTION: id x y
+0 0 0
+1 0 6
+2 10 6
+3 0 -6
+4 10 -6
+5 10 0
+SUBGROUP_SECTION: subgroup_id profit id-vertex-list
+0 0 0
+1 25 1
+2 25 2
+3 25 3
+4 25 4
+5 0 5
+CLUSTER_SECTION: cluster_id id-subgroup-list
+0 0
+1 1
+2 2
+3 3
+4 4
+5 5
+VEHICLES_SECTION: id tmax start_node_id end_node_id
+0 44 0 5
+";
+    temp_file
+        .write_all(content.as_bytes())
+        .expect("Failed to write temp instance");
+    let instance = load_instance(temp_file.path()).expect("Failed to load instance");
+    let cli = create_cli(temp_file.path().to_str().unwrap());
+
+    let solution = solve(&instance, &cli).expect("Exact solver should succeed");
+    assert_eq!(solution.status, SolutionStatus::Optimal);
+    assert_eq!(solution.total_score, 75.0);
+    assert_eq!(solution.routes.len(), 1);
+
+    let route = &solution.routes[0];
+    assert_eq!(route.path.first(), Some(&0));
+    assert_eq!(route.path.last(), Some(&5));
+    assert!(route.cost <= 44.0 + 1e-6);
+
+    let clients: Vec<usize> = route.path.iter().copied().filter(|&n| (1..=4).contains(&n)).collect();
+    assert_eq!(clients.len(), 3);
+}
+
 
 
 

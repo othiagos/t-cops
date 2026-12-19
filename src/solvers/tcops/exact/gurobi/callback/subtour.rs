@@ -61,6 +61,7 @@ impl<'a> SubtourCallback<'a> {
             let bad_tours = separation::find_fractional_subtours(
                 num_nodes,
                 self.instance.vehicles[k].start_node_id, 
+                self.instance.vehicles[k].end_node_id,
                 &frac_edges,
                 &y_vals,
             );

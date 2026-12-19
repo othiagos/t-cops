@@ -95,7 +95,7 @@ impl<'a> Ilp<'a> {
 
         preprocess::apply_preprocessing(model, variables, instance, data)?;
 
-        objective::set_objective(model, variables, data, num_nodes)?;
+        objective::set_objective(model, variables, data)?;
 
         Ok(())
     }
@@ -152,15 +152,15 @@ mod tests {
             ],
             subgroups: vec![
                 Subgroup { id: 0, profit: 0.0, node_ids: vec![0], ..Default::default() },
-                Subgroup { id: 1, profit: 10.0, node_ids: vec![1], ..Default::default() },
-                Subgroup { id: 2, profit: 20.0, node_ids: vec![2], ..Default::default() },
+                Subgroup { id: 1, profit: 30.0, node_ids: vec![1], ..Default::default() },
+                Subgroup { id: 2, profit: 30.0, node_ids: vec![2], ..Default::default() },
             ],
             clusters: vec![
                 Cluster { id: 0, subgroup_ids: vec![0] },
                 Cluster { id: 1, subgroup_ids: vec![1, 2] },
             ],
             vehicles: vec![
-                Vehicle { id: 0, budget: 20.0, start_node_id: 0, end_node_id: 0 },
+                Vehicle { id: 0, budget: 7.0, start_node_id: 0, end_node_id: 0 },
             ],
             ..Default::default()
         }
@@ -179,12 +179,12 @@ mod tests {
         };
 
         let solution = ilp.solve(&options).expect("Solve should succeed");
-        // Cluster 1 has nodes 1 (profit 10) and 2 (profit 20).
-        // At most one node from Cluster 1 can be visited.
-        // Node 2 has higher profit, so it should collect 20.0!
-        assert_eq!(solution.total_score, 20.0);
+        // Classical STOP: Cluster 1 has fixed cluster profit P_1 = 30.0 on both nodes.
+        // Node 1 roundtrip costs 6.0 (<= 7.0), while Node 2 roundtrip costs 8.0 (> 7.0).
+        // Solver must visit cheaper representative [0, 1, 0] and collect full P_1 = 30.0.
+        assert_eq!(solution.total_score, 30.0);
         assert!(!solution.routes.is_empty());
-        assert_eq!(solution.routes[0].path, vec![0, 2, 0]);
+        assert_eq!(solution.routes[0].path, vec![0, 1, 0]);
 
         Ok(())
     }

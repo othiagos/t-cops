@@ -1,21 +1,25 @@
 #![allow(clippy::useless_conversion)]
 
 use std::collections::HashSet;
+use std::path::PathBuf;
 use grb::prelude::*;
 use tcops::{
-    cli::SolverMode,
+    cli::{Cli, LibraryType, SolverMode},
     common::{
         instance::{Cluster, Instance, Metric, Node, Point3, Subgroup, Vehicle},
         solution::SolutionStatus,
     },
-    solvers::stop::{
-        self,
-        cluster::StopData,
-        exact::{
-            callback::subtour::{build_cut_set_expr, build_dfj_expr, StopSubtourCallback},
-            variable::initialize_variables,
+    solvers::{
+        stop::{
+            self,
+            cluster::StopData,
+            exact::{
+                callback::subtour::{build_cut_set_expr, build_dfj_expr, StopSubtourCallback},
+                variable::initialize_variables,
+            },
+            StopOptions,
         },
-        StopOptions,
+        tcops::exact::gurobi::solve as tcops_exact_solve,
     },
 };
 
@@ -159,4 +163,73 @@ fn test_stop_solver_eliminates_isolated_subtour() {
             route.cost
         );
     }
+}
+
+#[test]
+fn test_stop_and_tcops_agree_on_classical_stop_reduction() {
+    // Classical STOP reduction: each cluster g has a single fixed profit P_g
+    // copied onto every singleton subgroup belonging to cluster g.
+    // - Depot 0 at (0, 0)
+    // - Cluster 1 (P_1 = 50.0): node 1 at (0, 3), node 2 at (0, 15)
+    // - Cluster 2 (P_2 = 80.0): node 3 at (4, 0), node 4 at (20, 0)
+    // - Budget 13.0: only route visiting {1, 3} fits (0->1->3->0 costs 3 + 5 + 4 = 12.0).
+    let instance = Instance {
+        name: "classical_stop_reduction".to_string(),
+        metric: Metric::Euc2d,
+        nodes: vec![
+            Node { id: 0, point: Point3 { x: 0.0, y: 0.0, z: 0.0 }, parent_subgroup_ids: HashSet::new() },
+            Node { id: 1, point: Point3 { x: 0.0, y: 3.0, z: 0.0 }, parent_subgroup_ids: HashSet::from([1]) },
+            Node { id: 2, point: Point3 { x: 0.0, y: 15.0, z: 0.0 }, parent_subgroup_ids: HashSet::from([2]) },
+            Node { id: 3, point: Point3 { x: 4.0, y: 0.0, z: 0.0 }, parent_subgroup_ids: HashSet::from([3]) },
+            Node { id: 4, point: Point3 { x: 20.0, y: 0.0, z: 0.0 }, parent_subgroup_ids: HashSet::from([4]) },
+        ],
+        subgroups: vec![
+            Subgroup { id: 0, profit: 0.0, node_ids: vec![0], parent_cluster_ids: HashSet::from([0]) },
+            Subgroup { id: 1, profit: 50.0, node_ids: vec![1], parent_cluster_ids: HashSet::from([1]) },
+            Subgroup { id: 2, profit: 50.0, node_ids: vec![2], parent_cluster_ids: HashSet::from([1]) },
+            Subgroup { id: 3, profit: 80.0, node_ids: vec![3], parent_cluster_ids: HashSet::from([2]) },
+            Subgroup { id: 4, profit: 80.0, node_ids: vec![4], parent_cluster_ids: HashSet::from([2]) },
+        ],
+        clusters: vec![
+            Cluster { id: 0, subgroup_ids: vec![0] },
+            Cluster { id: 1, subgroup_ids: vec![1, 2] },
+            Cluster { id: 2, subgroup_ids: vec![3, 4] },
+        ],
+        vehicles: vec![
+            Vehicle { id: 0, budget: 13.0, start_node_id: 0, end_node_id: 0 },
+        ],
+        ..Default::default()
+    };
+
+    let stop_options = StopOptions {
+        mode: SolverMode::Exact,
+        time_limit: Some(15),
+        max_iterations: 10,
+        gurobi_params_file: None,
+    };
+    let stop_sol = stop::solve(&instance, &stop_options).expect("STOP exact solve failed");
+
+    let tcops_cli = Cli {
+        input: PathBuf::from("classical_stop_reduction.tcops"),
+        mode: SolverMode::Exact,
+        library: Some(LibraryType::Gurobi),
+        max_iterations: 10,
+        max_shaking_intensity: 5,
+        show: false,
+        save: false,
+        time_limit: Some(15),
+        folder_result: "./result".to_string(),
+        custom_result_name: None,
+        gurobi_params_file: None,
+        enable_fractional_cuts: false,
+        #[cfg(feature = "lib_good_lp")]
+        solver: None,
+    };
+    let tcops_sol = tcops_exact_solve(&instance, &tcops_cli).expect("T-COPS exact solve failed");
+
+    assert_eq!(stop_sol.status, SolutionStatus::Optimal);
+    assert_eq!(tcops_sol.status, SolutionStatus::Optimal);
+    assert_eq!(stop_sol.total_score, 130.0);
+    assert_eq!(tcops_sol.total_score, 130.0);
+    assert_eq!(stop_sol.total_score, tcops_sol.total_score);
 }

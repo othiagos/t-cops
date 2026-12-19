@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 pub fn find_fractional_subtours(
     num_nodes: usize,
     start_node: usize,
+    end_node: usize,
     edges: &[(usize, usize, f64)],
     y_vals: &[f64],
 ) -> Vec<(Vec<usize>, f64, usize)> {
@@ -49,7 +50,9 @@ pub fn find_fractional_subtours(
     let candidates: Vec<(usize, f64)> = y_vals
         .iter()
         .enumerate()
-        .filter(|&(i, &y_val)| i != start_node && y_val > 1e-4 && old_to_new[i] != usize::MAX)
+        .filter(|&(i, &y_val)| {
+            i != start_node && i != end_node && y_val > 1e-4 && old_to_new[i] != usize::MAX
+        })
         .map(|(i, &y_val)| (old_to_new[i], y_val))
         .collect();
 
@@ -173,9 +176,27 @@ mod tests {
         // Node 0 (depot), Node 1 (y=1.0) with zero capacity edge (0, 1)
         let edges = vec![(0, 1, 0.0)];
         let y_vals = vec![0.0, 1.0];
-        let bad_tours = find_fractional_subtours(2, 0, &edges, &y_vals);
+        let bad_tours = find_fractional_subtours(2, 0, 0, &edges, &y_vals);
         // Sink 1 is unreachable from 0 -> returns fractional cut for sink node 1
         assert_eq!(bad_tours.len(), 1);
+        assert_eq!(bad_tours[0].2, 1);
+    }
+
+    #[test]
+    fn test_find_fractional_subtours_ignores_end_node() {
+        let edges = vec![(0, 2, 0.0)];
+        let y_vals = vec![0.0, 0.0, 1.0];
+        let bad_tours = find_fractional_subtours(3, 0, 2, &edges, &y_vals);
+        assert!(bad_tours.is_empty());
+    }
+
+    #[test]
+    fn test_find_fractional_subtours_open_route_client_still_cut() {
+        let edges = vec![(0, 1, 0.0), (1, 2, 1.0)];
+        let y_vals = vec![0.0, 1.0, 1.0];
+        let bad_tours = find_fractional_subtours(3, 0, 2, &edges, &y_vals);
+        assert_eq!(bad_tours.len(), 1);
+        assert_eq!(bad_tours[0].0, vec![1, 2]);
         assert_eq!(bad_tours[0].2, 1);
     }
 

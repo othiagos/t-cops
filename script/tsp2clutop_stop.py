@@ -86,10 +86,24 @@ def generate_file(output_path, base_name, problem_type, nodes, depot, sg_mapping
         
     lines.append("SUBGROUP_SECTION: subgroup_id profit id-vertex-list")
     lines.append("0 0.0 0")
-    
+
+    sg_profits = {}
+    if problem_type == "STOP":
+        for sg_list in cl_mapping.values():
+            cluster_profit = sum(
+                node_profits[nid]
+                for sg_id in sg_list
+                for nid in sg_mapping[sg_id]
+            )
+            for sg_id in sg_list:
+                sg_profits[sg_id] = cluster_profit
+    else:
+        for sg_id, node_list in sg_mapping.items():
+            sg_profits[sg_id] = sum(node_profits[nid] for nid in node_list)
+
     for sg_id, node_list in sg_mapping.items():
         nodes_str = " ".join(map(str, node_list))
-        sg_profit = sum(node_profits[nid] for nid in node_list)
+        sg_profit = sg_profits[sg_id]
         lines.append(f"{sg_id} {sg_profit:.1f} {nodes_str}")
         
     lines.append("CLUSTER_SECTION: cluster_id id-subgroup-list")
